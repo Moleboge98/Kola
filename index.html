@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kola - Financial OS Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .sidebar-link.active {
+            background-color: #ECFDF5;
+            color: #065F46;
+        }
+        .sidebar-link:not(.active) {
+            color: #4B5563;
+        }
+        .sidebar-link:not(.active):hover {
+            background-color: #F3F4F6;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="app" class="flex h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 p-6 flex-col justify-between hidden">
+            <!-- Sidebar content will be dynamically rendered -->
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content" class="w-full h-full overflow-y-auto">
+            <!-- All content will be dynamically rendered here -->
+        </main>
+    </div>
+
+    <script>
+        const app = document.getElementById('app');
+        const mainContent = document.getElementById('main-content');
+        const sidebar = document.getElementById('sidebar');
+
+        // --- MOCK DATA ---
+        const MOCK_DATA = {
+            invoices: [
+                { id: 1, customer: "Webworx", amount: 15000, status: "Overdue", due: "15 Aug 2025" },
+                { id: 2, customer: "DesignCo", amount: 22500, status: "Paid", due: "01 Aug 2025" },
+                { id: 3, customer: "MarketPro", amount: 8000, status: "Draft", due: "01 Sep 2025" },
+            ],
+            expenses: [
+                { id: 1, vendor: "Vercel", category: "Software", amount: 350, status: "Approved" },
+                { id: 2, vendor: "FNB", category: "Bank Fees", amount: 250, status: "Approved" },
+                { id: 3, vendor: "Nespresso", category: "Office Supplies", amount: 850, status: "Pending" },
+            ],
+            employees: [
+                { id: 1, name: "Sarah Jones", role: "Developer" },
+                { id: 2, name: "Mike van der Merwe", role: "Designer" },
+                { id: 3, name: "Thabo Ndlovu", role: "Sales" },
+            ]
+        };
+
+        // --- ROUTING & STATE MANAGEMENT ---
+        let state = {
+            isLoggedIn: false,
+            currentPage: 'login',
+        };
+
+        function navigate(page) {
+            state.currentPage = page;
+            render();
+        }
+
+        function login() {
+            state.isLoggedIn = true;
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('flex');
+            navigate('dashboard');
+        }
+        
+        function logout() {
+            state = { isLoggedIn: false, currentPage: 'login' };
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('flex');
+            render();
+        }
+
+        // --- UI COMPONENTS (TEMPLATES) ---
+
+        const SidebarContent = () => {
+            const pages = [
+                { id: 'dashboard', name: 'Dashboard', icon: 'layout-dashboard' },
+                { id: 'invoices', name: 'Invoicing', icon: 'file-text' },
+                { id: 'expenses', name: 'Expenses', icon: 'receipt' },
+                { id: 'vat', name: 'VAT Returns', icon: 'percent' },
+                { id: 'payroll', name: 'Payroll', icon: 'users' },
+                { id: 'reports', name: 'Reports', icon: 'bar-chart-2' },
+                { id: 'settings', name: 'Settings', icon: 'settings' },
+            ];
+            return `
+            <div>
+                <div class="flex items-center gap-2 mb-10">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="16" r="16" fill="#10B981"/><path d="M13.2148 10L19.333 16.1181L13.2148 22.2362" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <h1 class="text-2xl font-bold text-gray-800">Kola</h1>
+                </div>
+                <nav class="flex flex-col gap-2">
+                    ${pages.map(p => `
+                        <a href="#" onclick="navigate('${p.id}')" class="sidebar-link ${state.currentPage === p.id ? 'active' : ''}">
+                            <i data-lucide="${p.icon}" class="w-5 h-5"></i> ${p.name}
+                        </a>
+                    `).join('')}
+                </nav>
+            </div>
+            <div class="border-t border-gray-200 pt-4">
+                 <a href="#" onclick="logout()" class="sidebar-link">
+                    <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+                </a>
+            </div>
+            `;
+        };
+
+        const LoginPage = () => `
+            <div class="flex items-center justify-center h-full bg-gray-100">
+                <div class="w-full max-w-md p-8 space-y-8 bg-white rounded-xl shadow-lg fade-in">
+                    <div class="flex flex-col items-center">
+                        <svg width="48" height="48" viewBox="0 0 32 32" fill="none" xmlns="http://www.w.org/2000/svg"><circle cx="16" cy="16" r="16" fill="#10B981"/><path d="M13.2148 10L19.333 16.1181L13.2148 22.2362" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <h2 class="mt-6 text-3xl font-bold text-center text-gray-900">Welcome to Kola</h2>
+                        <p class="mt-2 text-center text-sm text-gray-600">The financial OS for your business.</p>
+                    </div>
+                    <form class="mt-8 space-y-6" onsubmit="event.preventDefault(); login();">
+                        <input type="email" required class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md placeholder-gray-500" placeholder="Email address" value="demo@kola.co.za">
+                        <input type="password" required class="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-md placeholder-gray-500" placeholder="Password" value="password123">
+                        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700">Sign in</button>
+                    </form>
+                </div>
+            </div>
+        `;
+
+        const DashboardPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8"><h1 class="text-3xl font-bold">Dashboard</h1><p class="text-gray-600 mt-1">Here's a snapshot of your business's financial health.</p></header>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Cash Flow -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border col-span-2"><h3 class="font-semibold mb-4">Cash Flow (Last 30 Days)</h3><div class="h-48 bg-gray-200 rounded-lg flex items-center justify-center"><p class="text-gray-500">Chart Placeholder</p></div></div>
+                    <!-- Bank Accounts -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border"><h3 class="font-semibold mb-4">Bank Accounts</h3><div class="space-y-4"><div class="flex justify-between"><div><p class="font-medium">FNB Cheque</p><p class="text-sm text-gray-500">...1234</p></div><p class="font-semibold">R 125,430.50</p></div><div class="flex justify-between"><div><p class="font-medium">Standard Bank Savings</p><p class="text-sm text-gray-500">...5678</p></div><p class="font-semibold">R 80,000.00</p></div></div></div>
+                    <!-- Invoices -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border"><h3 class="font-semibold mb-4">Invoices</h3><div class="space-y-3"><div class="flex justify-between"><p class="text-gray-500">Overdue</p><p class="font-semibold text-red-600">R 15,000.00</p></div><div class="flex justify-between"><p class="text-gray-500">Awaiting Payment</p><p class="font-semibold">R 32,000.00</p></div></div><button onclick="navigate('invoices')" class="text-emerald-600 font-semibold text-sm mt-4">View Invoices</button></div>
+                    <!-- P&L -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border"><h3 class="font-semibold mb-4">Profit & Loss (This Month)</h3><div class="space-y-3"><div class="flex justify-between"><p class="text-gray-500">Income</p><p class="font-semibold text-green-600">R 85,000.00</p></div><div class="flex justify-between"><p class="text-gray-500">Expenses</p><p class="font-semibold text-red-600">R 42,500.00</p></div></div><button onclick="navigate('reports')" class="text-emerald-600 font-semibold text-sm mt-4">View Reports</button></div>
+                    <!-- VAT -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border"><h3 class="font-semibold mb-4">VAT Return</h3><p class="text-gray-500">Next return due: 31 Oct 2025</p><p class="text-2xl font-bold mt-2">Est. R 8,250 Payable</p><button onclick="navigate('vat')" class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg mt-4 text-sm">Prepare Return</button></div>
+                </div>
+            </div>
+        `;
+        
+        const InvoicesPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8 flex justify-between items-center"><div><h1 class="text-3xl font-bold">Invoices</h1><p class="text-gray-600 mt-1">Create and manage your customer invoices.</p></div><button class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg flex items-center gap-2"><i data-lucide="plus"></i> New Invoice</button></header>
+                <div class="bg-white rounded-xl shadow-sm border"><table class="w-full text-left">
+                    <thead class="border-b"><tr class="text-sm text-gray-500"><th class="p-4 font-medium">Customer</th><th class="p-4 font-medium">Due Date</th><th class="p-4 font-medium">Amount</th><th class="p-4 font-medium">Status</th></tr></thead>
+                    <tbody>${MOCK_DATA.invoices.map(inv => `
+                        <tr class="border-b last:border-b-0 hover:bg-gray-50"><td class="p-4 font-semibold">${inv.customer}</td><td class="p-4">${inv.due}</td><td class="p-4 font-mono">R ${inv.amount.toFixed(2)}</td><td class="p-4"><span class="px-2 py-1 text-xs rounded-full font-medium ${inv.status === 'Overdue' ? 'bg-red-100 text-red-800' : inv.status === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${inv.status}</span></td></tr>
+                    `).join('')}</tbody>
+                </table></div>
+            </div>`;
+
+        const ExpensesPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8 flex justify-between items-center"><div><h1 class="text-3xl font-bold">Expenses</h1><p class="text-gray-600 mt-1">Track and manage all your business spending.</p></div><button class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg flex items-center gap-2"><i data-lucide="upload"></i> Upload Receipt</button></header>
+                <div class="bg-white rounded-xl shadow-sm border"><table class="w-full text-left">
+                    <thead class="border-b"><tr class="text-sm text-gray-500"><th class="p-4 font-medium">Vendor</th><th class="p-4 font-medium">Category</th><th class="p-4 font-medium">Amount</th><th class="p-4 font-medium">Status</th></tr></thead>
+                    <tbody>${MOCK_DATA.expenses.map(exp => `
+                        <tr class="border-b last:border-b-0 hover:bg-gray-50"><td class="p-4 font-semibold">${exp.vendor}</td><td class="p-4">${exp.category}</td><td class="p-4 font-mono">R ${exp.amount.toFixed(2)}</td><td class="p-4"><span class="px-2 py-1 text-xs rounded-full font-medium ${exp.status === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">${exp.status}</span></td></tr>
+                    `).join('')}</tbody>
+                </table></div>
+            </div>`;
+
+        const VatPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8">
+                    <h1 class="text-3xl font-bold">VAT Returns</h1>
+                    <p class="text-gray-600 mt-1">Prepare and submit your VAT201 returns to SARS.</p>
+                </header>
+                <div class="bg-white p-6 rounded-xl shadow-sm border text-center">
+                    <h2 class="text-xl font-semibold">Ready to prepare your next return?</h2>
+                    <p class="text-gray-500 mt-2">The next period is July - August 2025.</p>
+                    <button class="bg-emerald-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-emerald-700 flex items-center gap-2 mx-auto mt-6"><i data-lucide="play-circle"></i> Start VAT Preparation</button>
+                </div>
+            </div>`;
+        
+        const PayrollPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8 flex justify-between items-center"><div><h1 class="text-3xl font-bold">Payroll</h1><p class="text-gray-600 mt-1">Manage employees and run your monthly payroll.</p></div><button class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg flex items-center gap-2"><i data-lucide="user-plus"></i> Add Employee</button></header>
+                <div class="bg-white rounded-xl shadow-sm border mb-8 p-6 flex justify-between items-center">
+                    <div><h3 class="font-semibold">Run Payroll for August 2025</h3><p class="text-sm text-gray-500">3 employees ready to be paid.</p></div>
+                    <button class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-700">Run Payroll</button>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border"><table class="w-full text-left">
+                    <thead class="border-b"><tr class="text-sm text-gray-500"><th class="p-4 font-medium">Employee Name</th><th class="p-4 font-medium">Role</th></tr></thead>
+                    <tbody>${MOCK_DATA.employees.map(emp => `
+                        <tr class="border-b last:border-b-0 hover:bg-gray-50"><td class="p-4 font-semibold">${emp.name}</td><td class="p-4">${emp.role}</td></tr>
+                    `).join('')}</tbody>
+                </table></div>
+            </div>`;
+
+        const ReportsPage = () => `
+            <div class="p-8 fade-in">
+                <header class="mb-8"><h1 class="text-3xl font-bold">Financial Reports</h1><p class="text-gray-600 mt-1">Get detailed insights into your business performance.</p></header>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="font-semibold text-lg mb-2">Profit & Loss</h3>
+                        <p class="text-sm text-gray-500 mb-4">Understand your revenue and expenses.</p>
+                        <button class="text-emerald-600 font-semibold text-sm">View Report</button>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="font-semibold text-lg mb-2">Balance Sheet</h3>
+                        <p class="text-sm text-gray-500 mb-4">A snapshot of your assets and liabilities.</p>
+                        <button class="text-emerald-600 font-semibold text-sm">View Report</button>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="font-semibold text-lg mb-2">Cash Flow Statement</h3>
+                        <p class="text-sm text-gray-500 mb-4">Track the movement of cash in your business.</p>
+                        <button class="text-emerald-600 font-semibold text-sm">View Report</button>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="font-semibold text-lg mb-2">VAT Summary</h3>
+                        <p class="text-sm text-gray-500 mb-4">A detailed history of your VAT submissions.</p>
+                        <button class="text-emerald-600 font-semibold text-sm">View Report</button>
+                    </div>
+                </div>
+            </div>`;
+        
+        const SettingsPage = () => `
+             <div class="p-8 fade-in max-w-4xl mx-auto">
+                <header class="mb-8"><h1 class="text-3xl font-bold">Settings</h1><p class="text-gray-600 mt-1">Manage your account, integrations, and business details.</p></header>
+                <div class="bg-white p-6 rounded-xl shadow-sm border mb-8">
+                    <h3 class="text-xl font-semibold mb-4">Business Profile</h3>
+                    <div><label class="block text-sm font-medium text-gray-700">Business Name</label><input type="text" value="Cape Coffee Co." class="mt-1 w-full p-2 border border-gray-300 rounded-lg"></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border mb-8">
+                    <h3 class="text-xl font-semibold mb-4">Integrations</h3>
+                    <div class="flex justify-between items-center"><div class="flex items-center gap-4"><img src="https://logo.clearbit.com/fnb.co.za" class="h-8"><p class="font-medium">FNB Bank Feed</p></div><button class="text-red-600 font-semibold text-sm">Disconnect</button></div>
+                </div>
+            </div>`;
+
+        // --- RENDER FUNCTION ---
+        function render() {
+            let content = '';
+            if (state.isLoggedIn) {
+                sidebar.innerHTML = SidebarContent();
+            }
+
+            switch (state.currentPage) {
+                case 'login': content = LoginPage(); break;
+                case 'dashboard': content = DashboardPage(); break;
+                case 'invoices': content = InvoicesPage(); break;
+                case 'expenses': content = ExpensesPage(); break;
+                case 'vat': content = VatPage(); break;
+                case 'payroll': content = PayrollPage(); break;
+                case 'reports': content = ReportsPage(); break;
+                case 'settings': content = SettingsPage(); break;
+                default: content = LoginPage();
+            }
+            
+            mainContent.innerHTML = content;
+            lucide.createIcons(); // Re-render icons after DOM update
+        }
+
+        // --- INITIAL LOAD ---
+        document.addEventListener('DOMContentLoaded', () => {
+            render();
+        });
+
+    </script>
+</body>
+</html>
